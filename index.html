@@ -80,6 +80,35 @@ button{font:inherit;cursor:pointer}
 .notice{background:var(--warnbg);color:#7a4d00;border-radius:12px;padding:12px 14px;font-size:14px;margin-bottom:14px}
 .skel{height:120px;border-radius:14px;background:linear-gradient(90deg,#e4dccb 25%,#f2ecdf 50%,#e4dccb 75%);background-size:200% 100%;animation:sk 1.2s infinite;margin-bottom:9px}
 @keyframes sk{to{background-position:-200% 0}}
+/* GRUPOS POR MODALIDADE */
+.grp{background:var(--card);border-radius:13px;margin:0 7px 9px;overflow:hidden}
+.gh{display:flex;align-items:center;gap:10px;width:100%;border:0;background:none;text-align:left;padding:14px 14px 13px 16px;color:var(--ink)}
+.gh:disabled{cursor:default;opacity:1}
+.gt{flex:1;min-width:0}
+.gh h3{margin:0 0 3px;font-size:13px;font-weight:600;letter-spacing:.1em;text-transform:uppercase;line-height:1.2}
+.gi{font-size:9px;font-weight:500;letter-spacing:.08em;text-transform:uppercase;color:var(--ink2)}
+.gi b{color:var(--ink);font-weight:700}
+.gi .sep{margin:0 5px;opacity:.6}
+.mytag{display:inline-block;margin-top:7px;background:var(--okbg);color:var(--ok);font-size:9px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;padding:4px 8px;border-radius:99px}
+.chev{flex:0 0 auto;width:28px;height:28px;border-radius:14px;border:1.5px solid var(--ink);position:relative;transition:transform .2s}
+.chev:after{content:'';position:absolute;left:50%;top:44%;width:7px;height:7px;border-right:1.8px solid var(--ink);border-bottom:1.8px solid var(--ink);transform:translate(-50%,-50%) rotate(45deg)}
+.grp.open .chev{transform:rotate(180deg);background:var(--ink)}
+.grp.open .chev:after{border-color:#fff}
+.grp.ended{opacity:.55}
+.rows{border-top:1px dashed #8aa3a4;margin:0 12px;padding:4px 0 8px}
+.gmeta{font-size:10.5px;color:var(--mut);letter-spacing:.04em;margin:8px 4px 0}
+.gdesc{font-size:12px;color:var(--ink2);margin:4px 4px 2px}
+.row{display:grid;grid-template-columns:62px 1fr auto;align-items:center;gap:8px;padding:9px 4px;border-bottom:1px solid #efeae0;min-height:48px}
+.row:last-child{border-bottom:0}
+.rt b{display:block;font-size:13px;font-weight:600;letter-spacing:.06em;line-height:1.1}
+.rt span{font-size:7.5px;font-weight:500;letter-spacing:.1em;text-transform:uppercase;color:var(--ink2)}
+.rv{font-size:9px;font-weight:500;letter-spacing:.08em;text-transform:uppercase;color:var(--ink2)}
+.rv b{color:var(--ink);font-weight:700}.rv b.cr{color:var(--acc)}
+.ra .btn.sm{padding:8px 12px;min-width:92px;font-size:9.5px}
+.ra .pill{font-size:9px;padding:6px 9px}
+.row.ended{opacity:.45}
+.encx{font-size:8.5px;font-weight:500;letter-spacing:.1em;text-transform:uppercase;color:var(--mut);text-align:center;padding:8px 0 2px}
+.row.mine{background:linear-gradient(90deg,rgba(16,129,83,.07),transparent);border-radius:8px}
 /* SHEET */
 .ov{position:fixed;inset:0;background:rgba(0,74,77,.55);z-index:50;display:none;align-items:flex-end;justify-content:center}
 .ov.show{display:flex}
@@ -283,26 +312,56 @@ function renderAulas() {
     h += '<button class="day' + (d === S.day ? ' on' : '') + (past ? ' past' : '') + '" onclick="S.day=\'' + d + '\';renderAulas()"><div class="w">' + WD[wday(d)] + '</div><div class="d">' + (p.d < 10 ? '0' : '') + p.d + '</div><div class="m">' + MES[p.m - 1] + '</div>' + (mineDay ? '<i class="dot"></i>' : '') + '</button>';
   });
   h += '</div>';
-  var list = S.g.aulas.filter(function (a) { return a.data === S.day; });
-  if (S.day) h += '<div class="dayhead"><h2>' + dLong(S.day) + '</h2><span>' + list.length + ' aula' + (list.length === 1 ? '' : 's') + '</span></div>';
+  var list = S.g.aulas.filter(function (a) { return a.data === S.day; }).sort(function (x, y) { return String(x.inicio).localeCompare(String(y.inicio)); });
+  var grupos = [], gi = {};
+  list.forEach(function (a) { var k = String(a.modalidade || '').trim(); if (!gi[k]) { gi[k] = { nome: k, aulas: [] }; grupos.push(gi[k]); } gi[k].aulas.push(a); });
+  if (S.day) h += '<div class="dayhead"><h2>' + dLong(S.day) + '</h2><span>' + grupos.length + ' modalidade' + (grupos.length === 1 ? '' : 's') + '</span></div>';
   if (!list.length) h += '<div class="empty">Nenhuma aula neste dia.</div>';
-  list.forEach(function (a) {
-    var ended = ts(a.data, a.inicio) <= t, full = a.confirmadas >= a.capacidade, pct = Math.min(100, a.confirmadas / a.capacidade * 100);
-    var livres = Math.max(0, a.capacidade - a.confirmadas), mi = my[a.id];
-    var btn;
-    if (mi) btn = '<span class="pill ' + (mi.status === 'CONFIRMADA' ? 'ok">✓ Você está inscrito(a)' : 'warn">Você está na lista de espera · ' + mi.posicao + 'º') + '</span>';
-    else if (ended) btn = '<span class="pill mut">Aula encerrada</span>';
-    else if (!c.abertas) btn = '<button class="btn" disabled>Inscrições em breve</button>';
-    else if (full) btn = '<button class="btn wait" onclick="openBook(\'' + a.id + '\')">Entrar na lista de espera' + (a.espera ? ' · ' + a.espera + ' na fila' : '') + '</button>';
-    else btn = '<button class="btn" onclick="openBook(\'' + a.id + '\')">Reservar minha vaga</button>';
-    h += '<div class="cls' + (ended ? ' ended' : '') + '"><div class="tm"><b>' + esc(a.inicio) + '</b><span>até ' + esc(a.fim) + '</span></div><div>' +
-      '<h3>' + esc(a.modalidade) + '</h3><div class="meta">' + [a.instrutor ? 'com ' + esc(a.instrutor) : '', esc(a.local)].filter(Boolean).join(' · ') + '</div>' +
-      (a.descricao ? '<div class="desc">' + esc(a.descricao) + '</div>' : '') +
-      (ended ? '' : '<div class="bar"><i class="' + (full ? 'full' : pct >= 80 ? 'hi' : '') + '" style="width:' + pct + '%"></i></div><div class="vag"><span>' + (full ? '<b>Lotada</b>' : '<b>' + livres + '</b> vaga' + (livres === 1 ? '' : 's') + ' livre' + (livres === 1 ? '' : 's')) + '</span><span>' + a.confirmadas + '/' + a.capacidade + '</span></div>') +
-      btn + '</div></div>';
+  grupos.sort(function (x, y) { function nx(g) { var f = g.aulas.filter(function (a) { return ts(a.data, a.inicio) > t; })[0]; return f ? '0' + f.inicio : '1' + g.aulas[0].inicio; } return nx(x).localeCompare(nx(y)); });
+  if (S.open && !gi[S.open]) S.open = '';
+  if (grupos.length === 1) S.open = grupos[0].nome;
+  grupos.forEach(function (g, ix) {
+    var abertas = g.aulas.filter(function (a) { return ts(a.data, a.inicio) > t; });
+    var livres = 0; abertas.forEach(function (a) { livres += Math.max(0, a.capacidade - a.confirmadas); });
+    var tem = g.aulas.filter(function (a) { return my[a.id]; }).length;
+    var tudoPassou = !abertas.length, unico = g.aulas.length === 1, open = unico || S.open === g.nome;
+    var info = unico ? '1 horário' : g.aulas.length + ' horários · ' + esc(g.aulas[0].inicio) + ' às ' + esc(g.aulas[g.aulas.length - 1].fim);
+    var vag = tudoPassou ? 'Encerrada' : livres ? '<b>' + livres + '</b> vaga' + (livres === 1 ? '' : 's') + ' livre' + (livres === 1 ? '' : 's') : '<b>Lotada</b>';
+    h += '<div class="grp' + (open ? ' open' : '') + (tudoPassou ? ' ended' : '') + '">' +
+      '<button class="gh"' + (unico ? ' disabled' : ' onclick="togGrp(' + ix + ')"') + '><div class="gt"><h3>' + esc(g.nome) + '</h3>' +
+      '<div class="gi">' + info + '<span class="sep">·</span>' + vag + '</div>' +
+      (tem ? '<span class="mytag">✓ Você tem reserva' + (tem > 1 ? ' (' + tem + ')' : '') + '</span>' : '') + '</div>' +
+      (unico ? '' : '<i class="chev"></i>') + '</button>';
+    if (open) {
+      var d0 = g.aulas[0], meta = [d0.instrutor ? 'com ' + esc(d0.instrutor) : '', esc(d0.local)].filter(Boolean).join(' · ');
+      h += '<div class="rows">' + (meta ? '<div class="gmeta">' + meta + '</div>' : '') + (d0.descricao ? '<div class="gdesc">' + esc(d0.descricao) + '</div>' : '');
+      var enc = g.aulas.length - abertas.length, ord = abertas.length ? abertas : g.aulas;
+      ord.forEach(function (a) {
+        var ended = ts(a.data, a.inicio) <= t, full = a.confirmadas >= a.capacidade, lv = Math.max(0, a.capacidade - a.confirmadas), mi = my[a.id], act, sub;
+        if (ended) sub = 'Encerrada';
+        else if (full) sub = '<b class="cr">Lotada</b>' + (a.espera ? ' · ' + a.espera + ' na fila' : '');
+        else sub = '<b>' + lv + '</b> vaga' + (lv === 1 ? '' : 's') + ' livre' + (lv === 1 ? '' : 's');
+        if (mi) act = '<span class="pill ' + (mi.status === 'CONFIRMADA' ? 'ok">✓ Inscrito(a)' : 'warn">Espera · ' + mi.posicao + 'º') + '</span>';
+        else if (ended) act = '';
+        else if (!c.abertas) act = '<button class="btn sm" disabled>Em breve</button>';
+        else if (full) act = '<button class="btn sm wait" onclick="openBook(\'' + a.id + '\')">Lista de espera</button>';
+        else act = '<button class="btn sm" onclick="openBook(\'' + a.id + '\')">Reservar</button>';
+        h += '<div class="row' + (ended ? ' ended' : '') + (mi ? ' mine' : '') + '"><div class="rt"><b>' + esc(a.inicio) + '</b><span>até ' + esc(a.fim) + '</span></div><div class="rv">' + sub + '</div><div class="ra">' + act + '</div></div>';
+      });
+      if (abertas.length && enc) h += '<div class="encx">' + enc + ' horário' + (enc === 1 ? '' : 's') + ' já encerrado' + (enc === 1 ? '' : 's') + ' hoje</div>';
+      h += '</div>';
+    }
+    h += '</div>';
   });
   $('view').innerHTML = h;
   var on = document.querySelector('.day.on'); if (on) on.scrollIntoView({ block: 'nearest', inline: 'center' });
+}
+
+function togGrp(ix) {
+  var gs = document.querySelectorAll('.grp'), el = gs[ix], nome = el ? el.querySelector('h3').textContent : '';
+  S.open = S.open === nome ? '' : nome;
+  renderAulas();
+  if (S.open) { var n = document.querySelectorAll('.grp')[ix]; if (n) { var r = n.getBoundingClientRect(); if (r.top < 0 || r.top > window.innerHeight * 0.45) window.scrollTo({ top: window.scrollY + r.top - 12, behavior: 'smooth' }); } }
 }
 
 /* ============================== RESERVA ============================== */
@@ -470,12 +529,15 @@ function doCancel(id) {
 var DD = null;
 function demoInit() {
   var dias = ['2026-12-28', '2026-12-29', '2026-12-30', '2026-12-31', '2027-01-01', '2027-01-02'];
-  var slots = [['08:00', '09:00', 'Funcional na areia', 'Carol'], ['09:30', '10:30', 'Yoga ao nascer do sol', 'Marina'], ['11:00', '12:00', 'Beach HIIT', 'Rafa'], ['12:30', '13:30', 'Mobilidade & Alongamento', 'Ju']];
+  var slots = [['08:00', '09:00', 'Funcional na areia', 'Carol', 50], ['09:30', '10:30', 'Yoga ao nascer do sol', 'Marina', 50]];
+  function hm(m) { return (m < 600 ? '0' : '') + Math.floor(m / 60) + ':' + (m % 60 < 10 ? '0' : '') + m % 60; }
+  for (var x = 480; x < 840; x += 60) slots.push([hm(x), hm(x + 60), 'Fisioterapia by Stabilitá', '', 4]);
+  for (var y = 480; y < 840; y += 30) slots.push([hm(y), hm(y + 30), 'Recovery by Stabilitá', '', 10]);
   var a = [], seed = 7;
   function rnd() { seed = (seed * 9301 + 49297) % 233280; return seed / 233280; }
   dias.forEach(function (d, di) { slots.forEach(function (s, i) {
-    var c = Math.floor(rnd() * 50); if (di === 0 && i === 1) c = 50; if (di === 1 && i === 2) c = 48;
-    a.push({ id: 'A' + di + i, data: d, inicio: s[0], fim: s[1], modalidade: s[2], instrutor: s[3], local: 'Arena principal', descricao: '', capacidade: 50, confirmadas: c, espera: c === 50 ? 3 : 0 });
+    var c = Math.floor(rnd() * (s[4] + 1)); if (di === 0 && i === 1) c = 50; if (di === 0 && i === 4) c = 4;
+    a.push({ id: 'A' + di + '_' + i, data: d, inicio: s[0], fim: s[1], modalidade: s[2], instrutor: s[3], local: 'Arena principal', descricao: '', capacidade: s[4], confirmadas: c, espera: c === s[4] ? 2 : 0 });
   }); });
   DD = { aulas: a, insc: [], config: { titulo: 'Arena Wellness by Bodytech', subtitulo: "Let's Pipa · 28/12 a 02/01 · das 8h às 14h", local: 'Arena Wellness · Praia da Pipa', termo: 'TERMO DE RESPONSABILIDADE (exemplo)\n\nAo confirmar minha inscrição, declaro estar apto(a) à prática de atividade física, ciente dos riscos, e autorizo o uso dos meus dados para gestão das inscrições conforme a LGPD.', termo_versao: 'v1', cancel_min: 30, abertas: true, suporte: '5584999999999' } };
 }
