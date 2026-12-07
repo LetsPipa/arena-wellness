@@ -144,7 +144,7 @@ footer a{color:var(--ink);font-weight:600}
 <div class="stripes" aria-hidden="true"><i class="o"></i><i class="y"></i><i class="g"></i><i class="b"></i></div>
 
 <main class="wrap">
-  <div class="when">27/12 a 02/01 · das 8h às 14h</div>
+  <div class="when">28/12 a 02/01 · das 8h às 14h</div>
   <div class="tabs">
     <button id="tAulas" class="on" onclick="setTab('aulas')">Aulas</button>
     <button id="tMinhas" onclick="setTab('minhas')">Minhas aulas<span class="cnt" id="myCnt" style="display:none"></span></button>
@@ -165,6 +165,7 @@ footer a{color:var(--ink);font-weight:600}
    ===================================================================== */
 var API_URL = 'https://script.google.com/macros/s/AKfycbxGlIMbgU_EwTAJN6Y-9u6zyC1DJE28RDV9EL6nHhIa-3TuAY8ik526jiQ4kT0q9p3y/exec';
 var LOGO = 'logos-wellness.png';
+var DATA_INICIO = '2026-12-28'; // aulas antes desta data não aparecem no portal
 
 var DEMO = !API_URL;
 var S = { tab: 'aulas', g: null, day: '', me: null, mine: null, mineErr: '', sel: null, busy: false, timer: null };
@@ -229,6 +230,7 @@ function netErr(e) { var m = (e && e.message) || ''; return /fetch|network|load 
 /* ============================== LOAD ============================== */
 function load(silent) {
   return api('grade').then(function (g) {
+    g.aulas = (g.aulas || []).filter(function (a) { return String(a.data) >= DATA_INICIO && String(a.ativo == null ? '' : a.ativo).toUpperCase() !== 'N'; });
     S.g = g; S.skew = g.agora ? g.agora - Date.now() : 0;
     var c = g.config || {};
     if (c.titulo) document.title = c.titulo + " · Let's Pipa";
@@ -467,7 +469,7 @@ function doCancel(id) {
 /* ============================== DEMO ============================== */
 var DD = null;
 function demoInit() {
-  var dias = ['2026-12-27', '2026-12-28', '2026-12-29', '2026-12-30', '2026-12-31', '2027-01-01', '2027-01-02'];
+  var dias = ['2026-12-28', '2026-12-29', '2026-12-30', '2026-12-31', '2027-01-01', '2027-01-02'];
   var slots = [['08:00', '09:00', 'Funcional na areia', 'Carol'], ['09:30', '10:30', 'Yoga ao nascer do sol', 'Marina'], ['11:00', '12:00', 'Beach HIIT', 'Rafa'], ['12:30', '13:30', 'Mobilidade & Alongamento', 'Ju']];
   var a = [], seed = 7;
   function rnd() { seed = (seed * 9301 + 49297) % 233280; return seed / 233280; }
@@ -475,11 +477,11 @@ function demoInit() {
     var c = Math.floor(rnd() * 50); if (di === 0 && i === 1) c = 50; if (di === 1 && i === 2) c = 48;
     a.push({ id: 'A' + di + i, data: d, inicio: s[0], fim: s[1], modalidade: s[2], instrutor: s[3], local: 'Arena principal', descricao: '', capacidade: 50, confirmadas: c, espera: c === 50 ? 3 : 0 });
   }); });
-  DD = { aulas: a, insc: [], config: { titulo: 'Arena Wellness by Bodytech', subtitulo: "Let's Pipa · 27/12 a 02/01 · das 8h às 14h", local: 'Arena Wellness · Praia da Pipa', termo: 'TERMO DE RESPONSABILIDADE (exemplo)\n\nAo confirmar minha inscrição, declaro estar apto(a) à prática de atividade física, ciente dos riscos, e autorizo o uso dos meus dados para gestão das inscrições conforme a LGPD.', termo_versao: 'v1', cancel_min: 30, abertas: true, suporte: '5584999999999' } };
+  DD = { aulas: a, insc: [], config: { titulo: 'Arena Wellness by Bodytech', subtitulo: "Let's Pipa · 28/12 a 02/01 · das 8h às 14h", local: 'Arena Wellness · Praia da Pipa', termo: 'TERMO DE RESPONSABILIDADE (exemplo)\n\nAo confirmar minha inscrição, declaro estar apto(a) à prática de atividade física, ciente dos riscos, e autorizo o uso dos meus dados para gestão das inscrições conforme a LGPD.', termo_versao: 'v1', cancel_min: 30, abertas: true, suporte: '5584999999999' } };
 }
 function demo(action, b) {
   if (!DD) demoInit();
-  var fakeNow = Date.UTC(2026, 11, 27, 9, 0) + 3 * 3600000; // simula 27/12 às 09:00 em Pipa
+  var fakeNow = Date.UTC(2026, 11, 28, 9, 0) + 3 * 3600000; // simula 28/12 às 09:00 em Pipa
   if (action === 'grade') {
     return { aulas: DD.aulas.map(function (a) { var o = JSON.parse(JSON.stringify(a)); o.situacao = ts(a.data, a.inicio) <= fakeNow ? 'encerrada' : a.confirmadas >= a.capacidade ? 'lotada' : 'aberta'; return o; }), config: DD.config, agora: fakeNow };
   }
